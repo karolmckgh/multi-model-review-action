@@ -271,6 +271,7 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
         - Group findings that describe the same issue (even if worded differently) into ONE row.
         - For each model column: show severity emoji if detected, or '⚪ Not found' if missed.
         - Severity emojis: 🔴 Critical, 🟠 High, 🟡 Medium, 🟢 Low
+        - The Finding column MUST include the file path and line number (if available) in the format: `file.py:L42`
         - Consensus column:
           - {len(model_names)}/{len(model_names)} + critical/high → "✅ {len(model_names)}/{len(model_names)} — **Block merge**"
           - {len(model_names)}/{len(model_names)} + medium/low → "✅ {len(model_names)}/{len(model_names)} — **Fix recommended**"
@@ -283,7 +284,22 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
 
         | Finding | {model_headers} | Consensus |
         |---------|{separators}|-----------|
-        | ... one row per finding ... |
+        | **Short title** `file.py:L42` | ... | ... |
+
+        After the table, add this section for findings with consensus 2/3 or higher:
+
+        ### 🛠️ Fix with GitHub Copilot
+
+        You can ask GitHub Copilot to fix these issues. Open **Copilot Chat** in your IDE or click the Copilot icon on this PR and paste:
+
+        > @workspace Fix the following issues found in this PR:
+        > 1. [first finding title] in [file:line]
+        > 2. [second finding title] in [file:line]
+        > ... (only include findings with 2/{len(model_names)} or higher consensus)
+
+        Or fix them individually by clicking on a file in the **Files changed** tab, selecting the problematic lines, and using **Copilot > Fix**.
+
+        Then add:
 
         <details><summary>📋 How to read this table</summary>
 
