@@ -217,10 +217,10 @@ async def review_with_model(
                     "model": model_id,
                     "on_permission_request": PermissionHandler.approve_all,
                 })
-                response = await session.send_and_wait({
-                    "prompt": f"{prompt}\n\n---\n\nPR Diff ({chunk_label}):\n\n{chunk}",
-                    "timeout": SESSION_TIMEOUT,
-                })
+                response = await session.send_and_wait(
+                    {"prompt": f"{prompt}\n\n---\n\nPR Diff ({chunk_label}):\n\n{chunk}"},
+                    timeout=SESSION_TIMEOUT,
+                )
                 findings = parse_json_findings(response.data.content)
                 all_findings.extend(findings)
                 break
@@ -305,7 +305,7 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
         "model": SYNTHESIZER_MODEL,
         "on_permission_request": PermissionHandler.approve_all,
     })
-    response = await session.send_and_wait({"prompt": prompt, "timeout": SESSION_TIMEOUT})
+    response = await session.send_and_wait({"prompt": prompt}, timeout=SESSION_TIMEOUT)
     return response.data.content
 
 
