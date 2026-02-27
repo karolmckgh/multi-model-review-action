@@ -290,14 +290,12 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
 
         ### 🛠️ Fix with GitHub Copilot
 
-        You can ask GitHub Copilot to fix these issues. Open **Copilot Chat** in your IDE or click the Copilot icon on this PR and paste:
+        You can ask GitHub Copilot to fix these issues. Open **Copilot Chat**, use **Copilot CLI**, or paste the following as a PR comment starting with `@copilot`:
 
-        > @workspace Fix the following issues found in this PR:
+        > Fix the following issues found in this PR:
         > 1. [first finding title] in [file:line]
         > 2. [second finding title] in [file:line]
         > ... (only include findings with 2/{len(model_names)} or higher consensus)
-
-        Or fix them individually by clicking on a file in the **Files changed** tab, selecting the problematic lines, and using **Copilot > Fix**.
 
         Then add:
 
