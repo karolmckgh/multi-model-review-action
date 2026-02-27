@@ -1,0 +1,134 @@
+name: Multi-Model Code Review
+description: >
+  Run code reviews across multiple AI models via GitHub Copilot SDK,
+  then synthesize findings into a consensus table posted as a PR comment.
+  Supports per-contributor PAT tokens for Copilot premium request attribution.
+
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  models:
+    description: >
+      JSON object mapping display names to Copilot model IDs.
+      Example: '{"GPT-5.2": "gpt-5.2", "Claude Opus 4.6": "claude-opus-4.6"}'
+    required: false
+    default: '{"GPT-5.2": "gpt-5.2", "Claude Opus 4.6": "claude-opus-4.6", "Gemini 3 Pro": "gemini-3-pro-preview"}'
+
+  synthesizer-model:
+    description: Copilot model ID used to merge findings into a consensus table.
+    required: false
+    default: gpt-5.2
+
+  max-diff-size:
+    description: Maximum diff size in characters. Larger diffs are chunked by file.
+    required: false
+    default: "30000"
+
+  review-focus:
+    description: >
+      Comma-separated review focus areas.
+      Options: security, bugs, performance, error-handling, all
+    required: false
+    default: all
+
+  custom-prompt:
+    description: >
+      Override the default review prompt entirely. If set, review-focus is ignored.
+    required: false
+    default: ""
+
+  copilot-token:
+    description: >
+      Fallback Copilot PAT token. Used when no per-contributor token is found.
+      Typically set to a shared org-level secret.
+    required: false
+    default: ""
+
+  copilot-token-map:
+    description: >
+      JSON object mapping GitHub usernames to secret names holding their Copilot PAT.
+      Example: '{"octocat": "COPILOT_PAT_OCTOCAT", "monalisa": "COPILOT_PAT_MONALISA"}'
+      The action resolves the PR author's token automatically.
+    required: false
+    default: "{}"
+
+  max-retries:
+    description: Maximum number of retries per model on transient failures.
+    required: false
+    default: "2"
+
+  post-comment:
+    description: Whether to post the review as a PR comment.
+    required: false
+    default: "true"
+
+outputs:
+  review-body:
+    description: The full markdown review body (useful if post-comment is false).
+    value: ${{ steps.review.outputs.review-body }}
+
+  findings-json:
+    description: Raw JSON findings from all models.
+    value: ${{ steps.review.outputs.findings-json }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install --quiet -r ${{ github.action_path }}/requirements.txt
+        chmod +x "$(python -c 'import copilot, os; print(os.path.join(os.path.dirname(copilot.__file__), "bin", "copilot"))')"
+
+    - name: Resolve Copilot token
+      id: resolve-token
+      shell: bash
+      env:
+        INPUT_TOKEN_MAP: ${{ inputs.copilot-token-map }}
+        INPUT_FALLBACK_TOKEN: ${{ inputs.copilot-token }}
+        PR_ACTOR: ${{ github.event.pull_request.user.login || github.actor }}
+      run: |
+        # Try per-contributor token from the token map
+        if [ "$INPUT_TOKEN_MAP" != "{}" ]; then
+          SECRET_NAME=$(echo "$INPUT_TOKEN_MAP" | python3 -c "
+        import json, sys, os
+        token_map = json.load(sys.stdin)
+        actor = os.environ['PR_ACTOR']
+        print(token_map.get(actor, ''))
+        ")
+          if [ -n "$SECRET_NAME" ]; then
+            echo "token-source=map ($PR_ACTOR)" >> "$GITHUB_OUTPUT"
+            echo "token-secret-name=$SECRET_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+        fi
+
+        # Try convention-based secret: COPILOT_PAT_<USERNAME>
+        CONVENTION_NAME="COPILOT_PAT_$(echo "$PR_ACTOR" | tr '[:lower:]-' '[:upper:]_')"
+        echo "token-source=convention ($CONVENTION_NAME) or fallback" >> "$GITHUB_OUTPUT"
+        echo "token-secret-name=$CONVENTION_NAME" >> "$GITHUB_OUTPUT"
+
+    - name: Run multi-model review
+      id: review
+      shell: bash
+      env:
+        COPILOT_GITHUB_TOKEN: ${{ inputs.copilot-token }}
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        INPUT_MODELS: ${{ inputs.models }}
+        INPUT_SYNTHESIZER_MODEL: ${{ inputs.synthesizer-model }}
+        INPUT_MAX_DIFF_SIZE: ${{ inputs.max-diff-size }}
+        INPUT_REVIEW_FOCUS: ${{ inputs.review-focus }}
+        INPUT_CUSTOM_PROMPT: ${{ inputs.custom-prompt }}
+        INPUT_MAX_RETRIES: ${{ inputs.max-retries }}
+        INPUT_POST_COMMENT: ${{ inputs.post-comment }}
+        TOKEN_SOURCE: ${{ steps.resolve-token.outputs.token-source }}
+      run: python ${{ github.action_path }}/src/multi_model_review.py
