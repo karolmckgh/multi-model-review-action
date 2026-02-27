@@ -64,6 +64,11 @@ inputs:
     required: false
     default: "true"
 
+  session-timeout:
+    description: Timeout in seconds for each model session (default 300 = 5 min).
+    required: false
+    default: "300"
+
 outputs:
   review-body:
     description: The full markdown review body (useful if post-comment is false).
@@ -129,6 +134,7 @@ runs:
         INPUT_REVIEW_FOCUS: ${{ inputs.review-focus }}
         INPUT_CUSTOM_PROMPT: ${{ inputs.custom-prompt }}
         INPUT_MAX_RETRIES: ${{ inputs.max-retries }}
+        INPUT_SESSION_TIMEOUT: ${{ inputs.session-timeout }}
         INPUT_POST_COMMENT: ${{ inputs.post-comment }}
         TOKEN_SOURCE: ${{ steps.resolve-token.outputs.token-source }}
       run: python ${{ github.action_path }}/src/multi_model_review.py

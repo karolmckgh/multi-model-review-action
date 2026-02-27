@@ -29,6 +29,7 @@ MODELS: dict[str, str] = json.loads(
 SYNTHESIZER_MODEL = os.environ.get("INPUT_SYNTHESIZER_MODEL", "gpt-5.2")
 MAX_DIFF_SIZE = int(os.environ.get("INPUT_MAX_DIFF_SIZE", "30000"))
 MAX_RETRIES = int(os.environ.get("INPUT_MAX_RETRIES", "2"))
+SESSION_TIMEOUT = int(os.environ.get("INPUT_SESSION_TIMEOUT", "300"))
 REVIEW_FOCUS = os.environ.get("INPUT_REVIEW_FOCUS", "all")
 CUSTOM_PROMPT = os.environ.get("INPUT_CUSTOM_PROMPT", "")
 POST_COMMENT = os.environ.get("INPUT_POST_COMMENT", "true").lower() == "true"
@@ -217,7 +218,8 @@ async def review_with_model(
                     "on_permission_request": PermissionHandler.approve_all,
                 })
                 response = await session.send_and_wait({
-                    "prompt": f"{prompt}\n\n---\n\nPR Diff ({chunk_label}):\n\n{chunk}"
+                    "prompt": f"{prompt}\n\n---\n\nPR Diff ({chunk_label}):\n\n{chunk}",
+                    "timeout": SESSION_TIMEOUT,
                 })
                 findings = parse_json_findings(response.data.content)
                 all_findings.extend(findings)
@@ -303,7 +305,7 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
         "model": SYNTHESIZER_MODEL,
         "on_permission_request": PermissionHandler.approve_all,
     })
-    response = await session.send_and_wait({"prompt": prompt})
+    response = await session.send_and_wait({"prompt": prompt, "timeout": SESSION_TIMEOUT})
     return response.data.content
 
 
