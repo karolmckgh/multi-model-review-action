@@ -12,14 +12,14 @@ inputs:
   models:
     description: >
       JSON object mapping display names to Copilot model IDs.
-      Example: '{"GPT-5.2": "gpt-5.2", "Claude Opus 4.6": "claude-opus-4.6"}'
+      Example: '{"GPT-5.3 Codex": "gpt-5.3-codex", "Claude Sonnet 4.6": "claude-sonnet-4.6"}'
     required: false
-    default: '{"GPT-5.2": "gpt-5.2", "Claude Opus 4.6": "claude-opus-4.6", "Gemini 3 Pro": "gemini-3-pro-preview"}'
+    default: '{"GPT-5.3 Codex": "gpt-5.3-codex", "Claude Sonnet 4.6": "claude-sonnet-4.6", "Gemini 3.1 Pro": "gemini-3.1-pro"}'
 
   synthesizer-model:
     description: Copilot model ID used to merge findings into a consensus table.
     required: false
-    default: gpt-5.2
+    default: gpt-5.3-codex
 
   max-diff-size:
     description: Maximum diff size in characters. Larger diffs are chunked by file.
@@ -41,10 +41,11 @@ inputs:
 
   copilot-token:
     description: >
-      Fallback Copilot PAT token. Used when no per-contributor token is found.
-      Typically set to a shared org-level secret.
-    required: false
-    default: ""
+      **REQUIRED.** GitHub PAT with `copilot` scope from an account with an active
+      Copilot subscription. Set as a repo/org secret (e.g. COPILOT_GITHUB_TOKEN)
+      and pass via ${{ secrets.COPILOT_GITHUB_TOKEN }}.
+      See README for step-by-step setup instructions.
+    required: true
 
   copilot-token-map:
     description: >

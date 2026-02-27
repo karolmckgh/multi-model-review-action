@@ -6,6 +6,38 @@ A reusable GitHub Action that reviews pull requests using **multiple AI models i
 
 ---
 
+## ⚠️ Prerequisites: Copilot PAT Token
+
+This action requires a **GitHub Personal Access Token (PAT)** from an account with an active **GitHub Copilot subscription**.
+
+### 1. Create the PAT
+
+1. Go to **[github.com/settings/tokens](https://github.com/settings/tokens)**
+2. Click **Generate new token (classic)**
+3. Select the **`copilot`** scope
+4. Set an expiration and click **Generate token**
+5. **Copy the token** — you won't see it again
+
+### 2. Add it as a repository secret
+
+1. Go to your repo → **Settings** → **Secrets and variables** → **Actions**
+2. Click **New repository secret**
+3. Name: **`COPILOT_GITHUB_TOKEN`**
+4. Value: paste the PAT from step 1
+5. Click **Add secret**
+
+### 3. Use it in the workflow
+
+```yaml
+- uses: your-org/multi-model-review-action@v1
+  with:
+    copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+```
+
+> 💡 Each model call consumes **premium requests** from the token owner's Copilot plan. See [Premium Request Usage](#-copilot-premium-request-usage) for details.
+
+---
+
 ## ✨ Features
 
 - **Multi-model consensus** — each PR is reviewed independently by 3+ AI models; findings are grouped and compared
@@ -45,7 +77,7 @@ jobs:
           copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
 ```
 
-That's it! The action will review every PR with GPT-5.2, Claude Opus 4.6, and Gemini 3 Pro by default.
+That's it! The action will review every PR with GPT-5.3 Codex, Claude Sonnet 4.6, and Gemini 3.1 Pro by default.
 
 ---
 
@@ -53,12 +85,12 @@ That's it! The action will review every PR with GPT-5.2, Claude Opus 4.6, and Ge
 
 | Input | Default | Description |
 |-------|---------|-------------|
-| `models` | `{"GPT-5.2":"gpt-5.2","Claude Opus 4.6":"claude-opus-4.6","Gemini 3 Pro":"gemini-3-pro-preview"}` | JSON object mapping display names → Copilot model IDs |
-| `synthesizer-model` | `gpt-5.2` | Model used to merge findings into the consensus table |
+| `models` | `{"GPT-5.3 Codex":"gpt-5.3-codex","Claude Sonnet 4.6":"claude-sonnet-4.6","Gemini 3.1 Pro":"gemini-3.1-pro"}` | JSON object mapping display names → Copilot model IDs |
+| `synthesizer-model` | `gpt-5.3-codex` | Model used to merge findings into the consensus table |
 | `max-diff-size` | `30000` | Max characters per diff chunk (larger diffs split by file) |
 | `review-focus` | `all` | Comma-separated: `security`, `bugs`, `performance`, `error-handling`, `all` |
 | `custom-prompt` | `""` | Override the review prompt entirely (ignores `review-focus`) |
-| `copilot-token` | `""` | Fallback Copilot PAT token |
+| `copilot-token` | **(required)** | GitHub PAT with `copilot` scope — see [Prerequisites](#%EF%B8%8F-prerequisites-copilot-pat-token) |
 | `copilot-token-map` | `{}` | JSON: `{"username": "SECRET_NAME"}` for per-contributor tokens |
 | `max-retries` | `2` | Retries per model on transient failures (exponential backoff) |
 | `post-comment` | `true` | Post the review as a PR comment |
@@ -72,31 +104,7 @@ That's it! The action will review every PR with GPT-5.2, Claude Opus 4.6, and Ge
 
 ---
 
-## 🔑 Token Setup & Per-Contributor PATs
-
-### How Copilot tokens work
-
-The GitHub Copilot SDK requires a **Personal Access Token (PAT)** from a user with an active **GitHub Copilot subscription**. Each model call consumes **premium requests** from that user's plan (see [Premium Request Usage](#-copilot-premium-request-usage) below).
-
-### Option 1: Shared org token (simplest)
-
-Use a single PAT for all reviews:
-
-1. Create a PAT with `copilot` scope from an account with Copilot Business/Enterprise
-2. Add it as a repository or organization secret: `COPILOT_GITHUB_TOKEN`
-3. Reference it in the workflow:
-
-```yaml
-- uses: your-org/multi-model-review-action@v1
-  with:
-    copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-```
-
-> ⚠️ All premium requests are consumed from this single account's quota.
-
-### Option 2: Per-contributor tokens (recommended for teams)
-
-Each contributor's PR reviews consume their own Copilot quota:
+## 🔑 Per-Contributor PATs (Optional, Recommended for Teams)
 
 #### Step 1 — Each contributor creates a PAT
 
@@ -210,8 +218,8 @@ Different models consume different numbers of premium requests per call. Check [
 
 | Model tier | Premium requests per call |
 |------------|--------------------------|
-| Standard (GPT-5.2, Gemini 3 Pro) | 1× |
-| Premium (Claude Opus 4.6) | Higher multiplier |
+| Standard (GPT-5.3 Codex, Gemini 3.1 Pro) | 1× |
+| Premium (Claude Sonnet 4.6) | Higher multiplier |
 
 ### Tips to manage usage
 
@@ -240,7 +248,7 @@ on:
 - uses: your-org/multi-model-review-action@v1
   with:
     copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-    models: '{"GPT-5.2": "gpt-5.2", "Claude Opus 4.6": "claude-opus-4.6"}'
+    models: '{"GPT-5.3 Codex": "gpt-5.3-codex", "Claude Sonnet 4.6": "claude-sonnet-4.6"}'
     review-focus: security
 ```
 
@@ -291,15 +299,15 @@ on:
 │                  │  3. Chunk diff if needed          │ │
 │                  │                                   │ │
 │                  │  4. Parallel model reviews:       │ │
-│                  │     ┌─────────┐                   │ │
-│                  │     │ GPT-5.2 │──┐                │ │
-│                  │     └─────────┘  │                │ │
-│                  │     ┌───────────┐│  Copilot SDK   │ │
-│                  │     │Claude Opus││──────────────┐ │ │
-│                  │     └───────────┘│              │ │ │
-│                  │     ┌──────────┐ │              ▼ │ │
-│                  │     │Gemini 3  │─┘         ┌──────┤ │
-│                  │     └──────────┘           │Copilot│ │
+│                  │     ┌───────────────┐             │ │
+│                  │     │GPT-5.3 Codex  │──┐          │ │
+│                  │     └───────────────┘  │          │ │
+│                  │     ┌───────────────┐  │ Copilot  │ │
+│                  │     │Claude Sonnet  ││──────────┐ │ │
+│                  │     └───────────────┘│          │ │ │
+│                  │     ┌───────────────┐│          ▼ │ │
+│                  │     │Gemini 3.1 Pro │┘     ┌──────┤ │
+│                  │     └───────────────┘      │Copilot│ │
 │                  │                            │  API  │ │
 │                  │  5. Synthesize consensus    └──────┤ │
 │                  │  6. Post PR comment               │ │
@@ -315,8 +323,8 @@ The action posts a comment like this on your PR:
 
 ### 🤖 Multi-Model Code Review
 
-| Finding | GPT-5.2 | Claude Opus 4.6 | Gemini 3 Pro | Consensus |
-|---------|---------|-----------------|--------------|-----------|
+| Finding | GPT-5.3 Codex | Claude Sonnet 4.6 | Gemini 3.1 Pro | Consensus |
+|---------|---------------|-------------------|----------------|-----------|
 | SQL injection in user query | 🔴 Critical | 🔴 Critical | 🟠 High | ✅ 3/3 — **Block merge** |
 | Missing rate limiting on /api/login | 🟡 Medium | 🟡 Medium | ⚪ Not found | ⚠️ 2/3 — **Flag for review** |
 | Unused import in utils.py | 🟢 Low | ⚪ Not found | ⚪ Not found | ❌ 1/3 — **Likely noise** |

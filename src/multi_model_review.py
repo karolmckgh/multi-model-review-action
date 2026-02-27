@@ -24,9 +24,9 @@ PR_NUMBER = os.environ["PR_NUMBER"]
 REPO = os.environ["REPO"]
 
 MODELS: dict[str, str] = json.loads(
-    os.environ.get("INPUT_MODELS", '{"GPT-5.2":"gpt-5.2","Claude Opus 4.6":"claude-opus-4.6","Gemini 3 Pro":"gemini-3-pro-preview"}')
+    os.environ.get("INPUT_MODELS", '{"GPT-5.3 Codex":"gpt-5.3-codex","Claude Sonnet 4.6":"claude-sonnet-4.6","Gemini 3.1 Pro":"gemini-3.1-pro"}')
 )
-SYNTHESIZER_MODEL = os.environ.get("INPUT_SYNTHESIZER_MODEL", "gpt-5.2")
+SYNTHESIZER_MODEL = os.environ.get("INPUT_SYNTHESIZER_MODEL", "gpt-5.3-codex")
 MAX_DIFF_SIZE = int(os.environ.get("INPUT_MAX_DIFF_SIZE", "30000"))
 MAX_RETRIES = int(os.environ.get("INPUT_MAX_RETRIES", "2"))
 SESSION_TIMEOUT = int(os.environ.get("INPUT_SESSION_TIMEOUT", "300"))
