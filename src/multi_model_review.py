@@ -16,7 +16,7 @@ import subprocess
 import sys
 import textwrap
 
-from copilot import CopilotClient
+from copilot import CopilotClient, PermissionHandler
 
 # ── Config (from action inputs / environment) ──────────────────────────────
 
@@ -212,7 +212,10 @@ async def review_with_model(
 
         for attempt in range(1, MAX_RETRIES + 2):  # +2 because range is exclusive and attempt 1 is the first try
             try:
-                session = await client.create_session({"model": model_id})
+                session = await client.create_session({
+                    "model": model_id,
+                    "on_permission_request": PermissionHandler.approve_all,
+                })
                 response = await session.send_and_wait({
                     "prompt": f"{prompt}\n\n---\n\nPR Diff ({chunk_label}):\n\n{chunk}"
                 })
@@ -296,7 +299,10 @@ async def synthesize_table(client: CopilotClient, all_findings: dict[str, list])
 
         {findings_text}""")
 
-    session = await client.create_session({"model": SYNTHESIZER_MODEL})
+    session = await client.create_session({
+        "model": SYNTHESIZER_MODEL,
+        "on_permission_request": PermissionHandler.approve_all,
+    })
     response = await session.send_and_wait({"prompt": prompt})
     return response.data.content
 
