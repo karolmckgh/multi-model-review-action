@@ -41,11 +41,11 @@ inputs:
 
   copilot-token:
     description: >
-      **REQUIRED.** GitHub PAT with `copilot` scope from an account with an active
+      REQUIRED — GitHub PAT with 'copilot' scope from an account with an active
       Copilot subscription. Set as a repo/org secret (e.g. COPILOT_GITHUB_TOKEN)
-      and pass via ${{ secrets.COPILOT_GITHUB_TOKEN }}.
-      See README for step-by-step setup instructions.
-    required: true
+      and pass it here. See README for step-by-step setup instructions.
+    required: false
+    default: ""
 
   copilot-token-map:
     description: >
