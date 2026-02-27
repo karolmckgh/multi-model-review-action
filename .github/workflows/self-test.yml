@@ -1,0 +1,19 @@
+name: Multi-Model Code Review (self-test)
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./
+        with:
+          copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
