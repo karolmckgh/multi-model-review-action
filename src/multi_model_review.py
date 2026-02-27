@@ -324,6 +324,14 @@ async def main() -> int:
     print(f"   Token source: {token_source}")
     print()
 
+    # Pre-flight: check that a Copilot token is configured
+    copilot_token = os.environ.get("COPILOT_GITHUB_TOKEN", "")
+    if not copilot_token:
+        print("❌ ERROR: COPILOT_GITHUB_TOKEN is not set.")
+        print("   Please add a Copilot PAT as a repository secret.")
+        print("   See README.md for setup instructions.")
+        return 1
+
     # Get PR diff
     diff = get_pr_diff()
     if not diff.strip():
